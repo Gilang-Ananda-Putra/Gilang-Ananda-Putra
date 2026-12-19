@@ -1,17 +1,15 @@
-name: Generate Snake Animation
+name: Generate Profile Animations
 
 on:
-  # Berjalan otomatis setiap 12 jam
   schedule:
     - cron: "0 */12 * * *"
-  
-  # Agar bisa dijalankan secara manual kapan saja
   workflow_dispatch:
-  
-  # Berjalan setiap kali ada perubahan di branch main
   push:
-    branches:
-      - main
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "assets/**"
+      - ".github/workflows/main.yml"
 
 permissions:
   contents: write
@@ -19,20 +17,59 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    
+    timeout-minutes: 20
     steps:
-      # Mengambil data kontribusi GitHub Anda dan membuat animasi SVG
-      - name: Generate GitHub Contributions Grid Snake Animation
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install pillow
+
+      # Game dari grafik kontribusi (pacman, galaga, breakout, tetris)
+      - name: Arcade contribution graphs
+        continue-on-error: true
+        uses: abozanona/pacman-contribution-graph@main
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          games: "pacman,galaga,breakout,tetris"
+
+      # Ular memakan kontribusi
+      - name: Snake
         uses: Platane/snk/svg-only@v3
         with:
-          github_user_name: Gilang-Ananda-Putra
+          github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
-            
-      # Menyimpan hasil animasi ke branch khusus bernama 'output'
-      - name: Push to output branch
+            dist/github-snake.svg
+            dist/github-snake-dark.svg?palette=github-dark
+
+      - name: Banner teks pixel
+        run: |
+          mkdir -p dist
+          python scripts/pixel_art.py text \
+            --lines "GILANG ANANDA PUTRA" "COMPUTER SCIENCE STUDENT" \
+            --out dist/pixel-text.svg
+
+      # Pakai assets/foto.* kalau ada, kalau tidak pakai avatar GitHub
+      - name: Foto pixel
+        run: |
+          SRC="assets/foto.*"
+          if ! ls assets/foto.* >/dev/null 2>&1; then
+            curl -sL "https://github.com/${{ github.repository_owner }}.png?size=400" -o /tmp/avatar.png
+            SRC="/tmp/avatar.png"
+          fi
+          python scripts/pixel_art.py image --src "$SRC" \
+            --grid 56 --mode scan --circle --out dist/pixel-photo.svg
+
+      # Edit angka skill sesuai kemampuan kamu (0-100)
+      - name: Kartu stat RPG
+        run: |
+          python scripts/pixel_art.py rpg \
+            --skills "PHP=75" "PYTHON=70" "HTML/CSS=85" "JAVASCRIPT=65" "MYSQL=70" "LINUX=55" \
+            --title "LEVEL: STUDENT" --out dist/rpg-stats.svg
+
+      - name: Publish ke branch output
         uses: crazy-max/ghaction-github-pages@v3.1.0
         with:
           target_branch: output
