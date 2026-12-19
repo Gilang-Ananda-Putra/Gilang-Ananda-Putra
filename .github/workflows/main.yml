@@ -1,0 +1,41 @@
+name: Generate Snake Animation
+
+on:
+  # Berjalan otomatis setiap 12 jam
+  schedule:
+    - cron: "0 */12 * * *"
+  
+  # Agar bisa dijalankan secara manual kapan saja
+  workflow_dispatch:
+  
+  # Berjalan setiap kali ada perubahan di branch main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      # Mengambil data kontribusi GitHub Anda dan membuat animasi SVG
+      - name: Generate GitHub Contributions Grid Snake Animation
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: Gilang-Ananda-Putra
+          outputs: |
+            dist/github-contribution-grid-snake.svg
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+            
+      # Menyimpan hasil animasi ke branch khusus bernama 'output'
+      - name: Push to output branch
+        uses: crazy-max/ghaction-github-pages@v3.1.0
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
